@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Just Croissant - Prague</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ═══════════════════════════════════════
+       COLOR PALETTE & VARIABLES
+    ═══════════════════════════════════════ */
+    :root {
+      --gold: #c8a96e;
+      --gold-light: #e8c98e;
+      --gold-dark: #a07840;
+      --dark: #1a130c; /* Dark chocolate */
+      --dark2: #291e15; /* Richer dark */
+      --cream: #f5ede0;
+      --text: #d4c4a8; /* Light beige */
+      --text-muted: rgba(212, 196, 168, 0.6);
+      --shadow: rgba(0,0,0,0.3);
+      --border-light: rgba(200,169,110,0.15);
+    }
+
+    /* ═══════════════════════════════════════
+       GLOBAL STYLES
+    ═══════════════════════════════════════ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      line-height: 1.6;
+      opacity: 0; /* Initially hidden, revealed by loader */
+    }
+    body.loaded { opacity: 1; }
+
+    /* ═══════════════════════════════════════
+       LOADER ANIMATION
+    ═══════════════════════════════════════ */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--dark);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      transition: opacity 0.8s cubic-bezier(0.77,0,0.18,1);
+    }
+
+    .loader-croissant {
+      width: 100px;
+      height: 100px;
+      margin-bottom: 30px;
+      position: relative;
+      animation: croissantRise 2s ease-out forwards;
+      transform: scale(0.7);
+    }
+
+    @keyframes croissantRise {
+      0% { transform: scale(0.7) translateY(50px); opacity: 0; }
+      50% { opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .croissant-path {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 400;
+      stroke-dashoffset: 400;
+      animation: drawCroissant 2s forwards;
+    }
+
+    .croissant-fill {
+      fill: url(#croissantGradient);
+      opacity: 0;
+      animation: fadeFill 1.5s 0.5s forwards;
+    }
+
+    @keyframes drawCroissant {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes fadeFill {
+      to { opacity: 1; }
+    }
+
+    .loader-text {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 8vw, 5rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 5px;
+      margin-bottom: 5px;
+      transform: translateY(30px);
+      animation: textUp 1s 1.2s ease-out forwards;
+    }
+
+    .loader-sub {
+      font-size: 0.7rem;
+      letter-spacing: 3px;
+      color: var(--gold-dark);
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeIn 1s 1.5s forwards;
+    }
+
+    @keyframes textUp {
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    .loader-bar {
+      width: 200px;
+      height: 2px;
+      background: var(--dark2);
+      margin-top: 40px;
+      border-radius: 2px;
+      overflow: hidden;
+      opacity: 0;
+      animation: fadeIn 1s 1.7s forwards;
+    }
+
+    .loader-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold), var(--gold-light));
+      width: 0%;
+      border-radius: 2px;
+      animation: loaderFill 2.5s ease-in-out forwards;
+    }
+
+    @keyframes loaderFill {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    /* ═══════════════════════════════════════
+       BACKGROUND PARTICLES
+    ═══════════════════════════════════════ */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.25;
+    }
+
+    /* ═══════════════════════════════════════
+       NAVBAR
+    ═══════════════════════════════════════ */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 24px 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.4s ease;
+      background: linear-gradient(to bottom, var(--dark), rgba(41,30,21,0) 50%);
+    }
+
+    nav.scrolled {
+      background: var(--dark2);
+      box-shadow: 0 5px 20px var(--shadow);
+      padding: 16px 50px;
+    }
+
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 2px;
+      text-decoration: none;
+    }
+    .nav-logo:hover {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 30px;
+      list-style: none;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      position: relative;
+      transition: color 0.3s;
+      padding: 5px 0;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background: var(--gold);
+      transition: width 0.3s ease;
+    }
+
+    .nav-links a:hover { color: var(--gold); }
+    .nav-links a:hover::after { width: 100%; }
+
+    .lang-switcher {
+      display: flex;
+      gap: 6px;
+    }
+
+    .lang-btn {
+      background: none;
+      border: 1px solid rgba(200,169,110,0.3);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: all 0.3s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .lang-btn:hover,
+    .lang-btn.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--dark);
+      font-weight: 600;
+    }
+
+    .burger {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      padding: 5px;
+    }
+
+    .burger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: var(--gold);
+      border-radius: 2px;
+      transition: all 0.4s cubic-bezier(.25,.8,.25,1);
+    }
+
+    .burger.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    .burger.open span:nth-child(2) { opacity: 0; }
+    .burger.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26,19,12,0.98);
+      z-index: 99;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+      padding: 20px;
+      transform: translateY(-100%);
+      transition: transform 0.6s cubic-bezier(.25,.8,.25,1);
+    }
+
+    .mobile-menu.open { transform: translateY(0); }
+
+    .mobile-menu a {
+      color: var(--cream);
+      text-decoration: none;
+      font-family: 'Playfair Display', serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      transition: color 0.3s;
+    }
+
+    .mobile-menu a:hover { color: var(--gold); }
+
+    /* ═══════════════════════════════════════
+       HERO SECTION
+    ═══════════════════════════════════════ */
+    #hero {
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      text-align: center;
+      padding: 0 20px;
+      z-index: 1;
+      background: linear-gradient(180deg, var(--dark) 0%, var(--dark2) 50%, var(--dark) 100%);
+    }
+
+    .hero-bg-gradient {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 110%, rgba(200,169,110,0.1) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 40% at 20% 20%, rgba(200,169,110,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 80% 80%, rgba(160,120,64,0.08) 0%, transparent 60%);
+      animation: heroBgPulse 8s ease-in-out infinite alternate;
+      z-index: 0;
+    }
+
+    @keyframes heroBgPulse {
+      from { opacity: 0.6; transform: scale(1.05); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      animation: heroEnter 1.2s cubic-bezier(0.22,1,0.36,1) 1.5s both;
+    }
+
+    @keyframes heroEnter {
+      from { opacity: 0; transform: translateY(45px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .hero-badge {
+      display: inline-block;
+      border: 1px solid rgba(200,169,110,0.3);
+      color: var(--gold);
+      font-size: 0.7rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      padding: 6px 18px;
+      border-radius: 30px;
+      margin-bottom: 20px;
+      animation: badgePulse 3s ease-in-out infinite;
+      background: rgba(200,169,110,0.04);
+    }
+
+    @keyframes badgePulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(200,169,110,0.15); }
+      50% { box-shadow: 0 0 0 12px rgba(200,169,110,0); }
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3rem, 12vw, 8rem);
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+
+    .hero-title .line1 {
+      display: block;
+      background: linear-gradient(135deg, #fff 0%, var(--cream) 50%, var(--gold-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      padding-bottom: 10px;
+    }
+
+    .hero-title .line2 {
+      display: block;
+      background: linear-gradient(135deg, var(--gold-dark) 0%, var(--gold) 50%, var(--gold-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 4s linear infinite alternate;
+      background-size: 250% 100%;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .hero-desc {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 20px auto 40px;
+      line-height: 1.7;
+      font-weight: 300;
+    }
+
+    .hero-cta {
+      display: inline-flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold), var(--gold-light));
+      color: var(--dark);
+      padding: 15px 35px;
+      border: none;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s, color 0.3s;
+      font-family: 'Inter', sans-serif;
+      box-shadow: 0 10px 25px rgba(200,169,110,0.25);
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dark));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 20px 50px rgba(200,169,110,0.4);
+      color: white; /* Change text color for better contrast on hover */
+    }
+
+    .btn-primary:hover::before { opacity: 1; }
+    .btn-primary span { position: relative; z-index: 1; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--gold);
+      padding: 15px 35px;
+      border: 1px solid rgba(200,169,110,0.5);
+      border-radius: 5px;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s;
+      font-family: 'Inter', sans-serif;
+      box-shadow: inset 0 0 0 0 var(--gold-light);
+    }
+
+    .btn-outline:hover {
+      color: var(--dark);
+      border-color: var(--gold);
+      box-shadow: inset 0 -50px 0 0 var(--gold);
+    }
+
+    .hero-scroll {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      animation: scrollBounce 2s ease-in-out infinite;
+      z-index: 2;
+    }
+
+    .hero-scroll span {
+      font-size: 0.6rem;
+      letter-spacing: 3px;
+      color: var(--gold-dark);
+      text-transform: uppercase;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--gold), transparent);
+    }
+
+    @keyframes scrollBounce {
+      0%,100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(8px); }
+    }
+
+    /* ═══════════════════════════════════════
+       SECTIONS COMMON
+    ═══════════════════════════════════════ */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 100px 50px;
+      overflow: hidden;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 70px;
+    }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 16px;
+      position: relative;
+      padding: 0 40px;
+    }
+
+    .section-label::before,
+    .section-label::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 1px;
+      background: linear-gradient(to right, var(--gold), transparent);
+    }
+
+    .section-label::before { right: 0; }
+    .section-label::after { left: 0; transform: translateY(-50%) scaleX(-1); }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 6vw, 3.8rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff, var(--cream));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+    }
+
+    .section-line {
+      width: 60px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold-light));
+      margin: 20px auto 0;
+      border-radius: 2px;
+    }
+
+    /* ═══════════════════════════════════════
+       FEATURES (Advantages)
+    ═══════════════════════════════════════ */
+    #features {
+      background: linear-gradient(180deg, var(--dark) 50%, var(--dark2) 100%);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .feature-card {
+      background: linear-gradient(135deg, rgba(41,30,21,0.8), rgba(26,19,12,0.9));
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 40px 32px;
+      position: relative;
+      overflow: hidden;
+      cursor: default;
+      transition: transform 0.4s cubic-bezier(0.22,1,0.36,1), box-shadow 0.4s, border-color 0.4s, background 0.4s;
+      opacity: 0;
+      transform: translateY(40px);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+
+    .feature-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(200,169,110,0.05), transparent);
+      opacity: 0;
+      transition: opacity 0.4s;
+      z-index: 1;
+    }
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 35px 70px rgba(0,0,0,0.5), 0 0 30px rgba(200,169,110,0.15);
+      border-color: rgba(200,169,110,0.35);
+      background: linear-gradient(135deg, rgba(41,30,21,0.9), rgba(26,19,12,0.95));
+    }
+
+    .feature-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(200,169,110,0.15), rgba(200,169,110,0.05));
+      border: 1px solid rgba(200,169,110,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      margin-bottom: 24px;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .feature-card:hover .feature-icon {
+      transform: scale(1.15) rotate(-5deg);
+      box-shadow: 0 10px 30px rgba(200,169,110,0.3);
+    }
+
+    .feature-card h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      color: var(--cream);
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .feature-card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ═══════════════════════════════════════
+       SERVICES
+    ═══════════════════════════════════════ */
+    #services {
+      background: linear-gradient(180deg, var(--dark2) 0%, var(--dark) 100%);
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 32px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .service-card {
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 1 / 1; /* Square cards */
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end; /* Content at the bottom */
+      transition: transform 0.4s cubic-bezier(0.22,1,0.36,1), box-shadow 0.4s;
+      opacity: 0;
+      transform: scale(0.95) translateY(40px);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    }
+
+    .service-card.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    .service-bg {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.6s ease-out;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .service-card:hover .service-bg { transform: scale(1.1); }
+
+    .service-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 40%, rgba(26,19,12,0.8) 100%);
+      transition: background 0.4s;
+    }
+
+    .service-card:hover .service-overlay {
+      background: linear-gradient(180deg, rgba(26,19,12,0.3) 0%, rgba(26,19,12,0.95) 100%);
+    }
+
+    .service-content {
+      position: relative; /* Needed to contain content */
+      z-index: 2;
+      padding: 30px;
+      width: 100%;
+    }
+
+    .service-tag {
+      font-size: 0.7rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+      display: inline-block;
+      background: rgba(200,169,110,0.1);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .service-content h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      color: #fff;
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+
+    .service-content p.service-desc {
+      font-size: 0.9rem;
+      color: rgba(212,196,168,0.7);
+      line-height: 1.7;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s ease, opacity 0.4s ease;
+      opacity: 0;
+    }
+
+    .service-card:hover .service-desc {
+      max-height: 100px; /* Adjust as needed */
+      opacity: 1;
+    }
+
+    /* ═══════════════════════════════════════
+       MENU / ASSORTMENT
+    ═══════════════════════════════════════ */
+    #menu {
+      background: linear-gradient(180deg, var(--dark) 0%, var(--dark2) 100%);
+    }
+
+    .menu-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 50px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid rgba(200,169,110,0.2);
+      color: var(--text-muted);
+      padding: 12px 28px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.22,1,0.36,1);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .tab-btn:hover,
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+      border-color: var(--gold);
+      color: var(--dark);
+      font-weight: 600;
+      box-shadow: 0 8px 25px rgba(200,169,110,0.3);
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+      transition: opacity 0.3s ease;
+    }
+
+    .menu-item {
+      background: linear-gradient(135deg, rgba(41,30,21,0.9), rgba(26,19,12,0.95));
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 30px 28px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s cubic-bezier(0.22,1,0.36,1);
+      cursor: default;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+
+    .menu-item::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold-light));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+
+    .menu-item:hover {
+      transform: translateY(-8px);
+      border-color: rgba(200,169,110,0.3);
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4), 0 0 20px rgba(200,169,110,0.1);
+      background: linear-gradient(135deg, rgba(45,33,24,0.95), rgba(30,22,15,0.98));
+    }
+
+    .menu-item:hover::before { transform: scaleX(1); }
+
+    .menu-emoji {
+      font-size: 2.5rem;
+      margin-bottom: 16px;
+      display: block;
+      transition: transform 0.3s;
+    }
+
+    .menu-item:hover .menu-emoji { transform: scale(1.2) rotate(10deg); }
+
+    .menu-item h4 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.2rem;
+      color: var(--cream);
+      margin-bottom: 8px;
+    }
+
+    .menu-item p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .menu-price {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+
+    /* ═══════════════════════════════════════
+       INFO STRIP
+    ═══════════════════════════════════════ */
+    #info-strip {
+      padding: 60px 50px;
+      margin: 0;
+      background: linear-gradient(180deg, var(--dark2) 0%, var(--dark) 100%);
+    }
+
+    .info-strip-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: linear-gradient(135deg, rgba(41,30,21,0.8), rgba(26,19,12,0.85));
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 50px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 40px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+
+    .info-strip-inner::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    .info-item {
+      text-align: center;
+    }
+
+    .info-item .icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      display: block;
+      color: var(--gold-light);
+    }
+
+    .info-item h4 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: var(--gold);
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .info-item p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* ═══════════════════════════════════════
+       MAP
+    ═══════════════════════════════════════ */
+    #location {
+      background: var(--dark);
+      padding-top: 70px;
+      padding-bottom: 0;
+    }
+
+    .map-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+      position: relative;
+      box-shadow: 0 -15px 40px rgba(0,0,0,0.2);
+    }
+
+    .map-container iframe {
+      width: 100%;
+      height: 450px;
+      border: none;
+      display: block;
+      filter: sepia(20%) saturate(70%) hue-rotate(10deg) brightness(0.8);
+      transition: filter 0.5s ease;
+    }
+    .map-container:hover iframe {
+      filter: sepia(0%) saturate(100%) hue-rotate(0deg) brightness(1);
+    }
+
+    /* ═══════════════════════════════════════
+       FOOTER
+    ═══════════════════════════════════════ */
+    footer {
+      background: var(--dark2);
+      padding: 70px 50px 40px;
+      position: relative;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 60px;
+      margin-bottom: 50px;
+    }
+
+    .footer-brand .nav-logo {
+      display: block;
+      margin-bottom: 16px;
+      font-size: 2.2rem;
+    }
+
+    .footer-brand p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      max-width: 300px;
+    }
+
+    .footer-col h4 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: var(--gold);
+      margin-bottom: 20px;
+      letter-spacing: 1px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .footer-col ul li a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.3s;
+    }
+
+    .footer-col ul li a:hover { color: var(--gold); }
+    .footer-col ul li { font-size: 0.9rem; color: var(--text-muted); }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(200,169,110,0.1);
+      padding-top: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-bottom-text p {
+      font-size: 0.8rem;
+      color: rgba(212,196,168,0.35);
+      letter-spacing: 1px;
+    }
+    .footer-bottom-text a {
+      color: rgba(212,196,168,0.4);
+      transition: color 0.3s;
+    }
+    .footer-bottom-text a:hover { color: var(--gold); }
+
+    /* ═══════════════════════════════════════
+       SCROLL REVEAL
+    ═══════════════════════════════════════ */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22,1,0.36,1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ═══════════════════════════════════════
+       CURSOR GLOW EFFECT
+    ═══════════════════════════════════════ */
+    .cursor-glow {
+      position: fixed;
+      width: 350px;
+      height: 350px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200,169,110,0.05) 0%, transparent 75%);
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      filter: blur(25px);
+    }
+    .cursor-glow.visible { opacity: 1; }
+
+    /* ═══════════════════════════════════════
+       RESPONSIVE DESIGN
+    ═══════════════════════════════════════ */
+    @media (max-width: 900px) {
+      nav { padding: 18px 30px; }
+      nav.scrolled { padding: 14px 30px; }
+      .nav-links { display: none; }
+      .burger { display: flex; }
+
+      section { padding: 80px 30px; }
+      .section-label::before, .section-label::after { width: 20px; }
+      .footer-top { grid-template-columns: 1fr; gap: 40px; }
+      footer { padding: 60px 30px 30px; }
+      .hero-title { line-height: 1; }
+      .hero-desc { font-size: 1.1rem; }
+      .service-card { aspect-ratio: 1 / 1; }
+    }
+
+    @media (max-width: 600px) {
+      .hero-badge { font-size: 0.6rem; padding: 5px 15px; }
+      .hero-title { font-size: clamp(2.8rem, 15vw, 5rem); }
+      .hero-cta { flex-direction: column; align-items: center; width: 100%; }
+      .btn-primary, .btn-outline { width: 80%; max-width: 300px; }
+
+      .features-grid, .services-grid, .menu-grid { grid-template-columns: 1fr; }
+      .feature-card, .service-card, .menu-item { padding: 30px; }
+
+      .map-container iframe { height: 350px; }
+
+      .footer-top { gap: 30px; }
+      .footer-bottom { flex-direction: column; text-align: center; }
+      .footer-bottom-text p { font-size: 0.75rem; }
+      .lang-switcher { gap: 5px; }
+      .lang-btn { padding: 3px 8px; font-size: 0.65rem; }
+    }
+
+    /* ═══════════════════════════════════════
+       HIDDEN CONTENT FOR LANGUAGE
+    ═══════════════════════════════════════ */
+    [data-lang] { display: none; }
+    [data-lang].active-lang { display: block; }
+    .inline-lang { display: none; }
+    .inline-lang.active-lang { display: inline; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     LOADER
+═══════════════════════════════════════ -->
+<div id="loader">
+  <svg class="loader-croissant" viewBox="0 0 100 100">
+    <defs>
+      <linearGradient id="croissantGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#e8c98e;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#a07840;stop-opacity:1" />
+      </linearGradient>
+    </defs>
+    <path class="croissant-path" d="M89.1,50.3c0.4,6.8-1.9,14.1-6.7,19.6c-5.4,6.1-12.6,9.7-20.5,9.7c-9.8,0-18.6-5.8-22.5-14.7
+      c-3.8-8.9-2.1-19.5,3.9-27.1c5.4-7,12.4-10.8,19.9-10.8c7.5,0,14.4,3.9,19.6,10.5
+      C86.2,38.6,88.7,43.5,89.1,50.3z M76.9,29.8c-4.5-8.1-12.2-13.1-20.8-13.1c-7.9,0-15.3,4.3-19.7,11.1
+      c-4.4,6.8-5.6,15.1-3.2,22.8c2.5,8.1,8.4,14.5,16.2,17.3c7.7,2.8,16.1,1.4,22.6-3.7
+      C76.9,39.7,76.9,29.8,76.9,29.8z M38.3,34.6c-3.5-4.3-7.7-7.4-12.2-9.1
+      c-9.1-3.3-19.9-1.2-26.9,5c-6.9,6.2-10.2,14.9-9.2,23.6c1,8.7,6.1,15.9,13.7,20.2
+      c7.5,4.3,16,5.3,23.8,2.5c7.7-2.8,14.5-8.4,17.8-15.7c3.3-7.3,2.5-15.5-1.8-22.2
+      C61.1,33.6,50.1,31.9,38.3,34.6z"/>
+    <path class="croissant-fill" d="M89.1,50.3c0.4,6.8-1.9,14.1-6.7,19.6c-5.4,6.1-12.6,9.7-20.5,9.7c-9.8,0-18.6-5.8-22.5-14.7
+      c-3.8-8.9-2.1-19.5,3.9-27.1c5.4-7,12.4-10.8,19.9-10.8c7.5,0,14.4,3.9,19.6,10.5
+      C86.2,38.6,88.7,43.5,89.1,50.3z M76.9,29.8c-4.5-8.1-12.2-13.1-20.8-13.1c-7.9,0-15.3,4.3-19.7,11.1
+      c-4.4,6.8-5.6,15.1-3.2,22.8c2.5,8.1,8.4,14.5,16.2,17.3c7.7,2.8,16.1,1.4,22.6-3.7
+      C76.9,39.7,76.9,29.8,76.9,29.8z M38.3,34.6c-3.5-4.3-7.7-7.4-12.2-9.1
+      c-9.1-3.3-19.9-1.2-26.9,5c-6.9,6.2-10.2,14.9-9.2,23.6c1,8.7,6.1,15.9,13.7,20.2
+      c7.5,4.3,16,5.3,23.8,2.5c7.7-2.8,14.5-8.4,17.8-15.7c3.3-7.3,2.5-15.5-1.8-22.2
+      C61.1,33.6,50.1,31.9,38.3,34.6z"/>
+  </svg>
+  <div class="loader-text">JUST</div>
+  <div class="loader-sub">CROISSANT</div>
+  <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MOBILE MENU
+═══════════════════════════════════════ -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#hero" onclick="closeMobile()" data-lang="cs" class="active-lang">Domů</a>
+  <a href="#hero" onclick="closeMobile()" data-lang="en">Home</a>
+  <a href="#hero" onclick="closeMobile()" data-lang="de">Start</a>
+  <a href="#hero" onclick="closeMobile()" data-lang="ru">Главная</a>
+
+  <a href="#features" onclick="closeMobile()" data-lang="cs" class="active-lang">Proč my</a>
+  <a href="#features" onclick="closeMobile()" data-lang="en">Why Us</a>
+  <a href="#features" onclick="closeMobile()" data-lang="de">Warum wir</a>
+  <a href="#features" onclick="closeMobile()" data-lang="ru">Почему мы</a>
+
+  <a href="#services" onclick="closeMobile()" data-lang="cs" class="active-lang">Služby</a>
+  <a href="#services" onclick="closeMobile()" data-lang="en">Services</a>
+  <a href="#services" onclick="closeMobile()" data-lang="de">Leistungen</a>
+  <a href="#services" onclick="closeMobile()" data-lang="ru">Услуги</a>
+
+  <a href="#menu" onclick="closeMobile()" data-lang="cs" class="active-lang">Nabídka</a>
+  <a href="#menu" onclick="closeMobile()" data-lang="en">Menu</a>
+  <a href="#menu" onclick="closeMobile()" data-lang="de">Menü</a>
+  <a href="#menu" onclick="closeMobile()" data-lang="ru">Меню</a>
+
+  <a href="#location" onclick="closeMobile()" data-lang="cs" class="active-lang">Kde nás najdete</a>
+  <a href="#location" onclick="closeMobile()" data-lang="en">Find Us</a>
+  <a href="#location" onclick="closeMobile()" data-lang="de">Standort</a>
+  <a href="#location" onclick="closeMobile()" data-lang="ru">Где мы</a>
+
+  <div class="lang-switcher" style="margin-top:20px;">
+    <button class="lang-btn active" onclick="setLang('cs');closeMobile()">CS</button>
+    <button class="lang-btn" onclick="setLang('en');closeMobile()">EN</button>
+    <button class="lang-btn" onclick="setLang('de');closeMobile()">DE</button>
+    <button class="lang-btn" onclick="setLang('ru');closeMobile()">RU</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     NAVBAR
+═══════════════════════════════════════ -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">JUST CROISSANT</a>
+  <ul class="nav-links">
+    <li>
+      <a href="#features">
+        <span data-lang="cs" class="active-lang">Proč my</span>
+        <span data-lang="en">Why Us</span>
+        <span data-lang="de">Warum wir</span>
+        <span data-lang="ru">Почему мы</span>
+      </a>
+    </li>
+    <li>
+      <a href="#services">
+        <span data-lang="cs" class="active-lang">Služby</span>
+        <span data-lang="en">Services</span>
+        <span data-lang="de">Leistungen</span>
+        <span data-lang="ru">Услуги</span>
+      </a>
+    </li>
+    <li>
+      <a href="#menu">
+        <span data-lang="cs" class="active-lang">Nabídka</span>
+        <span data-lang="en">Menu</span>
+        <span data-lang="de">Menü</span>
+        <span data-lang="ru">Меню</span>
+      </a>
+    </li>
+    <li>
+      <a href="#location">
+        <span data-lang="cs" class="active-lang">Kontakt</span>
+        <span data-lang="en">Contact</span>
+        <span data-lang="de">Kontakt</span>
+        <span data-lang="ru">Контакт</span>
+      </a>
+    </li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:20px;">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('cs')">CS</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" onclick="setLang('de')">DE</button>
+      <button class="lang-btn" onclick="setLang('ru')">RU</button>
+    </div>
+    <div class="burger" id="burger" onclick="toggleMobile()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════
+     HERO SECTION
+═══════════════════════════════════════ -->
+<section id="hero">
+  <div class="hero-bg-gradient"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span data-lang="cs" class="active-lang">🥐 Brunch & Kavárna · S Proseccem · Praha</span>
+      <span data-lang="en">🥐 Brunch & Café · With Prosecco · Prague</span>
+      <span data-lang="de">🥐 Brunch & Café · Mit Prosecco · Prag</span>
+      <span data-lang="ru">🥐 Бранч & Кофейня · С Просекко · Прага</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="line1">JUST</span>
+      <span class="line2">CROISSANT</span>
+    </h1>
+    <p class="hero-desc">
+      <span data-lang="cs" class="active-lang">Vaše nové oblíbené místo pro skvělou kávu, lahodný brunch a osvěžující prosecco v samém srdci Prahy.</span>
+      <span data-lang="en">Your new favorite spot for great coffee, delicious brunch, and refreshing prosecco in the heart of Prague.</span>
+      <span data-lang="de">Ihr neuer Lieblingsort für großartigen Kaffee, köstlichen Brunch und erfrischendes Prosecco im Herzen Prags.</span>
+      <span data-lang="ru">Ваше новое любимое место для отличного кофе, вкусного бранча и освежающего просекко в самом сердце Праги.</span>
+    </p>
+    <div class="hero-cta">
+      <a href="#menu" class="btn-primary"><span>
+        <span data-lang="cs" class="active-lang">Prohlédnout menu</span>
+        <span data-lang="en">View Menu</span>
+        <span data-lang="de">Menü ansehen</span>
+        <span data-lang="ru">Посмотреть меню</span>
+      </span></a>
+      <a href="#location" class="btn-outline">
+        <span data-lang="cs" class="active-lang">Najděte nás</span>
+        <span data-lang="en">Find Us</span>
+        <span data-lang="de">Uns finden</span>
+        <span data-lang="ru">Найти нас</span>
+      </a>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span>scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     FEATURES (Advantages)
+═══════════════════════════════════════ -->
+<section id="features">
+  <div class="section-header reveal">
+    <div class="section-label">
+      <span data-lang="cs" class="active-lang">Proč</span>
+      <span data-lang="en">Why</span>
+      <span data-lang="de">Warum</span>
+      <span data-lang="ru">Почему</span>
+    </div>
+    <h2 class="section-title">
+      <span data-lang="cs" class="active-lang">Naše výhody</span>
+      <span data-lang="en">Our Advantages</span>
+      <span data-lang="de">Unsere Vorteile</span>
+      <span data-lang="ru">Наши преимущества</span>
+    </h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🥐</div>
+      <h3>
+        <span data-lang="cs" class="active-lang">Čerstvé Croissanty</span>
+        <span data-lang="en">Fresh Croissants</span>
+        <span data-lang="de">Frische Croissants</span>
+        <span data-lang="ru">Свежие круассаны</span>
+      </h3>
+      <p>
+        <span data-lang="cs" class="active-lang">Pečeme naše ikonické croissanty denně s láskou a máslem.</span>
+        <span data-lang="en">We bake our iconic croissants daily with love and butter.</span>
+        <span data-lang="de">Wir backen unsere ikonischen Croissants täglich mit Liebe und Butter.</span>
+        <span data-lang="ru">Мы ежедневно выпекаем наши фирменные круассаны с любовью и маслом.</span>
+      </p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">☕</div>
+      <h3>
+        <span data-lang="cs" class="active-lang">Specialty Káva</span>
+        <span data-lang="en">Specialty Coffee</span>
+        <span data-lang="de">Specialty Kaffee</span>
+        <span data-lang="ru">Specialty Кофе</span>
+      </h3>
+      <p>
+        <span data-lang="cs" class="active-lang">Používáme pouze výběrová zrna od lokálních pražíren pro dokonalý šálek.</span>
+        <span data-lang="en">We use only selected beans from local roasters for the perfect cup.</span>
+        <span data-lang="de">Wir verwenden nur ausgewählte Bohnen von lokalen Röstereien für die perfekte Tasse.</span>
+        <span data-lang="ru">Мы используем только отборные зёрна от местных обжарщиков для идеальной чашки.</span>
+      </p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">🥂</div>
+      <h3>
+        <span data-lang="cs" class="active-lang">Osvěžující Prosecco</span>
+        <span data-lang="en">Refreshing Prosecco</span>
+        <span data-lang="de">Erfrischender Prosecco</span>
+        <span data-lang="ru">Освежающее просекко</span>
+      </h3>
+      <p>
+        <span data-lang="cs" class="active-lang">Ideální pro vaše brunchové chvíle nebo posezení s přáteli.</span>
+        <span data-lang="en">Perfect for your brunch moments or gatherings with friends.</span>
+        <span data-lang="de">Perfekt für Ihre Brunch-Momente oder Treffen mit Freunden.</span>
+        <span data-lang="ru">Идеально для бранча или встреч с друзьями.</span>
+      </p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">🍴</div>
+      <h3>
+        <span data-lang="cs" class="active-lang">Bohatý Brunch</span>
+        <span data-lang="en">Rich Brunch</span>
+        <span data-lang="de">Reichhaltiger Brunch</span>
+        <span data-lang="ru">Богатый бранч</span>
+      </h3>
+      <p>
+        <span data-lang="cs" class="active-lang">Kombinujeme klasiku s moderními chutěmi pro nezapomenutelný zážitek.</span>
+        <span data-lang="en">We combine classics with modern flavors for an unforgettable experience.</span>
+        <span data-lang="de">Wir kombinieren Klassiker mit modernen Aromen für ein unvergessliches Erlebnis.</span>
+        <span data-lang="ru">Мы сочетаем классику с современными вкусами для незабываемых впечатлений.</span>
+      </p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">📍</div>
+      <h3>
+        <span data-lang="cs" class="active-lang">Centrální Poloha</span>
+        <span data-lang="en">Central Location</span>
+        <span data-lang="de">Zentrale Lage</span>
+        <span data-lang="ru">Центральное расположение</span>
+      </h3>
+      <p>
+        <span data-lang="cs" class="active-lang">Snadno nás najdete v srdci Prahy, kousek od Karlova mostu.</span>
+        <span data-lang="en">Easily find us in the heart of Prague, a short walk from Charles Bridge.</span>
+        <span data-lang="de">Leicht zu finden im Herzen Prags, einen kurzen Spaziergang von der Karlsbrücke entfernt.</span>
+        <span data-lang="ru">Нас легко найти в сердце Праги, недалеко от Карлова моста.</span>
+      </p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">✨</div>
+      <h3>
+        <span data-lang="cs" class="active-lang">Přátelská Atmosféra</span>
+        <span data-lang="en">Friendly Atmosphere</span>
+        <span data-lang="de">Freundliche Atmosphäre</span>
+        <span data-lang="ru">Дружелюбная атмосфера</span>
+      </h3>
+      <p>
+        <span data-lang="cs" class="active-lang">Místo, kde se budete cítit jako doma.</span>
+        <span data-lang="en">A place where you'll feel right at home.</span>
+        <span data-lang="de">Ein Ort, an dem Sie sich wie zu Hause fühlen werden.</span>
+        <span data-lang="ru">Место, где вы почувствуете себя как дома.</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SERVICES
+═══════════════════════════════════════ -->
+<section id="services">
+  <div class="section-header reveal">
+    <div class="section-label">
+      <span data-lang="cs" class="active-lang">Co třeba</span>
+      <span data-lang="en">How about</span>
+      <span data-lang="de">Wie wäre es</span>
+      <span data-lang="ru">Как насчет</span>
+    </div>
+    <h2 class="section-title">
+      <span data-lang="cs" class="active-lang">Naše nabídka</span>
+      <span data-lang="en">Our Offerings</span>
+      <span data-lang="de">Unser Angebot</span>
+      <span data-lang="ru">Наши предложения</span>
+    </h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="services-grid">
+
+    <div class="service-card" style="background-image: url('https://images.unsplash.com/photo-1551028177-4777c0ca3043?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=687&q=80');">
+      <div class="service-overlay"></div>
+      <div class="service-content">
+        <div class="service-tag">
+          <span data-lang="cs" class="active-lang">BRUNCH</span>
+          <span data-lang="en">BRUNCH</span>
+          <span data-lang="de">BRUNCH</span>
+          <span data-lang="ru">BRUNCH</span>
+        </div>
+        <h3>
+          <span data-lang="cs" class="active-lang">Celodenní Brunc</span>
+          <span data-lang="en">All-Day Brunch</span>
+          <span data-lang="de">Ganztägiger Brunch</span>
+          <span data-lang="ru">Бранч весь день</span>
+        </h3>
+        <p class="service-desc">
+          <span data-lang="cs" class="active-lang">Sladké i slané pokrmy, čerstvé pečivo a unikátní kombinace chutí.</span>
+          <span data-lang="en">Sweet and savory dishes, fresh pastries, and unique flavor combinations.</span>
+          <span data-lang="de">Süße und herzhafte Gerichte, frisches Gebäck und einzigartige Geschmackskombinationen.</span>
+          <span data-lang="ru">Сладкие и солёные блюда, свежая выпечка и уникальные сочетания вкусов.</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="service-card" style="background-image: url('https://images.unsplash.com/photo-1496837055340-385e4c63b6f4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=687&q=80');">
+      <div class="service-overlay"></div>
+      <div class="service-content">
+        <div class="service-tag">
+          <span data-lang="cs" class="active-lang">KÁVA</span>
+          <span data-lang="en">COFFEE</span>
+          <span data-lang="de">KAFFEE</span>
+          <span data-lang="ru">КОФЕ</span>
+        </div>
+        <h3>
+          <span data-lang="cs" class="active-lang">Ručně připravovaná Káva</span>
+          <span data-lang="en">Handcrafted Coffee</span>
+          <span data-lang="de">Handgemachter Kaffee</span>
+          <span data-lang="ru">Кофе ручной работы</span>
+        </h3>
+        <p class="service-desc">
+          <span data-lang="cs" class="active-lang">Espresso, filtrovaná káva, cold brew – připraveno s péčí.</span>
+          <span data-lang="en">Espresso, filtered coffee, cold brew – prepared with care.</span>
+          <span data-lang="de">Espresso, Filterkaffee, Cold Brew – mit Sorgfalt zubereitet.</span>
+          <span data-lang="ru">Эспрессо, фильтр-кофе, колд брю — приготовленные с заботой.</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="service-card" style="background-image: url('https://images.unsplash.com/photo-1520710371301-c7867d6b4900?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=687&q=80');">
+      <div class="service-overlay"></div>
+      <div class="service-content">
+        <div class="service-tag">
+          <span data-lang="cs" class="active-lang">NÁPOJE</span>
+          <span data-lang="en">DRINKS</span>
+          <span data-lang="de">GETRÄNKE</span>
+          <span data-lang="ru">НАПИТКИ</span>
+        </div>
+        <h3>
+          <span data-lang="cs" class="active-lang">Prosecco & Vína</span>
+          <span data-lang="en">Prosecco & Wines</span>
+          <span data-lang="de">Prosecco & Weine</span>
+          <span data-lang="ru">Просекко & Вина</span>
+        </h3>
+        <p class="service-desc">
+          <span data-lang="cs" class="active-lang">Ochutnejte naše prémiové italské prosecco a výběr vín.</span>
+          <span data-lang="en">Taste our premium Italian prosecco and selection of wines.</span>
+          <span data-lang="de">Probieren Sie unser erstklassiges italienisches Prosecco und eine Auswahl an Weinen.</span>
+          <span data-lang="ru">Попробуйте наше премиальное итальянское просекко и выбор вин.</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="service-card" style="background-image: url('https://images.unsplash.com/photo-1606760277331-039e0095a6d6?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=687&q=80');">
+      <div class="service-overlay"></div>
+      <div class="service-content">
+        <div class="service-tag">
+          <span data-lang="cs" class="active-lang">PEČIVO</span>
+          <span data-lang="en">PASTRY</span>
+          <span data-lang="de">GEBÄCK</span>
+          <span data-lang="ru">ВЫПЕЧКА</span>
+        </div>
+        <h3>
+          <span data-lang="cs" class="active-lang">Domácí Dezerty</span>
+          <span data-lang="en">Homemade Desserts</span>
+          <span data-lang="de">Hausgemachte Desserts</span>
+          <span data-lang="ru">Домашние десерты</span>
+        </h3>
+        <p class="service-desc">
+          <span data-lang="cs" class="active-lang">Doplňte si kávu nebo prosecco něčím sladkým.</span>
+          <span data-lang="en">Complement your coffee or prosecco with something sweet.</span>
+          <span data-lang="de">Ergänzen Sie Ihren Kaffee oder Prosecco mit etwas Süßem.</span>
+          <span data-lang="ru">Дополните свой кофе или просекко чем-нибудь сладким.</span>
+        </p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     MENU / ASSORTMENT
+═══════════════════════════════════════ -->
+<section id="menu">
+  <div class="section-header reveal">
+    <div class="section-label">
+      <span data-lang="cs" class="active-lang">Ochutnejte</span>
+      <span data-lang="en">Taste</span>
+      <span data-lang="de">Probieren</span>
+      <span data-lang="ru">Попробуйте</span>
+    </div>
+    <h2 class="section-title">
+      <span data-lang="cs" class="active-lang">Naše Menu</span>
+      <span data-lang="en">Our Menu</span>
+      <span data-lang="de">Unser Menü</span>
+      <span data-lang="ru">Наше меню</span>
+    </h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="menu-tabs">
+    <button class="tab-btn active" onclick="filterMenu('all')">
+      <span data-lang="cs" class="active-lang">Vše</span>
+      <span data-lang="en">All</span>
+      <span data-lang="de">Alle</span>
+      <span data-lang="ru">Всё</span>
+    </button>
+    <button class="tab-btn" onclick="filterMenu('brunch')">
+      <span data-lang="cs" class="active-lang">Brunch</span>
+      <span data-lang="en">Brunch</span>
+      <span data-lang="de">Brunch</span>
+      <span data-lang="ru">Бранч</span>
+    </button>
+    <button class="tab-btn" onclick="filterMenu('coffee')">
+      <span data-lang="cs" class="active-lang">Káva</span>
+      <span data-lang="en">Coffee</span>
+      <span data-lang="de">Kaffee</span>
+      <span data-lang="ru">Кофе</span>
+    </button>
+    <button class="tab-btn" onclick="filterMenu('drinks')">
+      <span data-lang="cs" class="active-lang">Nápoje</span>
+      <span data-lang="en">Drinks</span>
+      <span data-lang="de">Getränke</span>
+      <span data-lang="ru">Напитки</span>
+    </button>
+    <button class="tab-btn" onclick="filterMenu('pastry')">
+      <span data-lang="cs" class="active-lang">Pečivo</span>
+      <span data-lang="en">Pastry</span>
+      <span data-lang="de">Gebäck</span>
+      <span data-lang="ru">Выпечка</span>
+    </button>
+  </div>
+
+  <div class="menu-grid" id="menuGrid">
+
+    <div class="menu-item" data-cat="brunch">
+      <span class="menu-emoji">🥑</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Avocado Toast</span>
+        <span data-lang="en">Avocado Toast</span>
+        <span data-lang="de">Avocado-Toast</span>
+        <span data-lang="ru">Тост с авокадо</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Toustovaný kvásek, avokádo, cherry rajčátka, chilli vločky.</span>
+        <span data-lang="en">Sourdough toast, avocado, cherry tomatoes, chili flakes.</span>
+        <span data-lang="de">Geröstetes Sauerteigbrot, Avocado, Kirschtomaten, Chiliflocken.</span>
+        <span data-lang="ru">Тост из закваски, авокадо, помидоры черри, хлопья чили.</span>
+      </p>
+      <div class="menu-price">165 Kč</div>
+    </div>
+
+    <div class="menu-item" data-cat="brunch">
+      <span class="menu-emoji">🍳</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Vejce Benedikt</span>
+        <span data-lang="en">Eggs Benedict</span>
+        <span data-lang="de">Eggs Benedict</span>
+        <span data-lang="ru">Яйца Бенедикт</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Pošírovaná vejce, holandská omáčka, šunka, toast.</span>
+        <span data-lang="en">Poached eggs, hollandaise sauce, ham, toast.</span>
+        <span data-lang="de">Pochierte Eier, Sauce Hollandaise, Schinken, Toast.</span>
+        <span data-lang="ru">Яйца пашот, соус голландез, ветчина, тост.</span>
+      </p>
+      <div class="menu-price">185 Kč</div>
+    </div>
+
+    <div class="menu-item" data-cat="pastry">
+      <span class="menu-emoji">🥐</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Croissant</span>
+        <span data-lang="en">Croissant</span>
+        <span data-lang="de">Croissant</span>
+        <span data-lang="ru">Круассан</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Máslový, originál francouzský.</span>
+        <span data-lang="en">Buttery, original French.</span>
+        <span data-lang="de">Butter-, Original Französisch.</span>
+        <span data-lang="ru">Масляный, оригинальный французский.</span>
+      </p>
+      <div class="menu-price">59 Kč</div>
+    </div>
+
+    <div class="menu-item" data-cat="pastry">
+      <span class="menu-emoji">🍰</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Cheesecake</span>
+        <span data-lang="en">Cheesecake</span>
+        <span data-lang="de">Käsekuchen</span>
+        <span data-lang="ru">Чизкейк</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Krémový cheesecake dle denní nabídky.</span>
+        <span data-lang="en">Creamy cheesecake as per daily special.</span>
+        <span data-lang="de">Cremiger Käsekuchen nach Tagesangebot.</span>
+        <span data-lang="ru">Кремовый чизкейк по дневному предложению.</span>
+      </p>
+      <div class="menu-price">95 Kč</div>
+    </div>
+
+    <div class="menu-item" data-cat="coffee">
+      <span class="menu-emoji">☕</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Espresso</span>
+        <span data-lang="en">Espresso</span>
+        <span data-lang="de">Espresso</span>
+        <span data-lang="ru">Эспрессо</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Intenzivní chuť z čerstvě pražených zrn.</span>
+        <span data-lang="en">Intense flavor from freshly roasted beans.</span>
+        <span data-lang="de">Intensiver Geschmack aus frisch gerösteten Bohnen.</span>
+        <span data-lang="ru">Интенсивный вкус из свежеобжаренных зёрен.</span>
+      </p>
+      <div class="menu-price">55 Kč</div>
+    </div>
+
+    <div class="menu-item" data-cat="coffee">
+      <span class="menu-emoji">🥛</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Cappuccino</span>
+        <span data-lang="en">Cappuccino</span>
+        <span data-lang="de">Cappuccino</span>
+        <span data-lang="ru">Капучино</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Dokonalá rovnováha espressa, mléka a pěny.</span>
+        <span data-lang="en">Perfect balance of espresso, milk, and foam.</span>
+        <span data-lang="de">Perfekte Balance aus Espresso, Milch und Schaum.</span>
+        <span data-lang="ru">Идеальный баланс эспрессо, молока и пены.</span>
+      </p>
+      <div class="menu-price">79 Kč</div>
+    </div>
+
+    <div class="menu-item" data-cat="coffee">
+      <span class="menu-emoji">🧊</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Cold Brew</span>
+        <span data-lang="en">Cold Brew</span>
+        <span data-lang="de">Cold Brew</span>
+        <span data-lang="ru">Колд брю</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Hladké a osvěžující, extrahované 12 hodin za studena.</span>
+        <span data-lang="en">Smooth and refreshing, 12-hour cold-extracted.</span>
+        <span data-lang="de">Sanft und erfrischend, 12 Stunden kalt extrahiert.</span>
+        <span data-lang="ru">Мягкий и освежающий, 12 часов холодной экстракции.</span>
+      </p>
+      <div class="menu-price">99 Kč</div>
+    </div>
+
+    <div class="menu-item" data-cat="drinks">
+      <span class="menu-emoji">🥂</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Prosecco</span>
+        <span data-lang="en">Prosecco</span>
+        <span data-lang="de">Prosecco</span>
+        <span data-lang="ru">Просекко</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Italské perlivé víno, dokonale chlazené.</span>
+        <span data-lang="en">Italian sparkling wine, perfectly chilled.</span>
+        <span data-lang="de">Italienischer Schaumwein, perfekt gekühlt.</span>
+        <span data-lang="ru">Итальянское игристое вино, идеально охлаждённое.</span>
+      </p>
+      <div class="menu-price">120 Kč / sklenka</div>
+    </div>
+
+    <div class="menu-item" data-cat="drinks">
+      <span class="menu-emoji">🍷</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Bílé Víno</span>
+        <span data-lang="en">White Wine</span>
+        <span data-lang="de">Weißwein</span>
+        <span data-lang="ru">Белое вино</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Výběr z italských a moravských odrůd.</span>
+        <span data-lang="en">Selection of Italian and Moravian varietals.</span>
+        <span data-lang="de">Auswahl an italienischen und mährischen Sorten.</span>
+        <span data-lang="ru">Выбор итальянских и моравских сортов.</span>
+      </p>
+      <div class="menu-price">110 Kč / sklenka</div>
+    </div>
+
+    <div class="menu-item" data-cat="drinks">
+      <span class="menu-emoji">🍹</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Čerstvé Limonády</span>
+        <span data-lang="en">Fresh Lemonades</span>
+        <span data-lang="de">Frische Limonaden</span>
+        <span data-lang="ru">Свежие лимонады</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Domácí výroba z čerstvého ovoce.</span>
+        <span data-lang="en">Homemade with fresh fruit.</span>
+        <span data-lang="de">Hausgemacht mit frischen Früchten.</span>
+        <span data-lang="ru">Домашние из свежих фруктов.</span>
+      </p>
+      <div class="menu-price">85 Kč</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     INFO STRIP
+═══════════════════════════════════════ -->
+<section id="info-strip" style="padding-top:0;">
+  <div class="info-strip-inner reveal">
+    <div class="info-item">
+      <span class="icon">🕚</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Otevírací Doba</span>
+        <span data-lang="en">Opening Hours</span>
+        <span data-lang="de">Öffnungszeiten</span>
+        <span data-lang="ru">Часы работы</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Po–Pá: 8:00 – 20:00<br>So–Ne: 9:00 – 19:00</span>
+        <span data-lang="en">Mon–Fri: 8:00 – 20:00<br>Sat–Sun: 9:00 – 19:00</span>
+        <span data-lang="de">Mo–Fr: 8:00 – 20:00<br>Sa–So: 9:00 – 19:00</span>
+        <span data-lang="ru">Пн–Пт: 8:00 – 20:00<br>Сб–Вс: 9:00 – 19:00</span>
+      </p>
+    </div>
+    <div class="info-item">
+      <span class="icon">🍽️</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Rezervace</span>
+        <span data-lang="en">Reservations</span>
+        <span data-lang="de">Reservierungen</span>
+        <span data-lang="ru">Бронирование</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">Doporučujeme rezervovat<br>pro větší skupiny.</span>
+        <span data-lang="en">Reservations recommended<br>for larger groups.</span>
+        <span data-lang="de">Reservierungen empfohlen<br>für größere Gruppen.</span>
+        <span data-lang="ru">Рекомендуем бронировать<br>для больших групп.</span>
+      </p>
+    </div>
+    <div class="info-item">
+      <span class="icon">👍</span>
+      <h4>
+        <span data-lang="cs" class="active-lang">Hodnocení</span>
+        <span data-lang="en">Rating</span>
+        <span data-lang="de">Bewertung</span>
+        <span data-lang="ru">Рейтинг</span>
+      </h4>
+      <p>
+        <span data-lang="cs" class="active-lang">4.8⭐ Google Maps<br>Oblíbené místo pro brunch.</span>
+        <span data-lang="en">4.8⭐ Google Maps<br>A favorite brunch spot.</span>
+        <span data-lang="de">4.8⭐ Google Maps<br>Ein beliebter Brunch-Ort.</span>
+        <span data-lang="ru">4.8⭐ Google Maps<br>Любимое место для бранча.</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     MAP
+═══════════════════════════════════════ -->
+<section id="location">
+  <div class="section-header reveal">
+    <div class="section-label">
+      <span data-lang="cs" class="active-lang">Přijďte, těšíme se</span>
+      <span data-lang="en">Come visit us</span>
+      <span data-lang="de">Besuchen Sie uns</span>
+      <span data-lang="ru">Приходите, ждём вас</span>
+    </div>
+    <h2 class="section-title">
+      <span data-lang="cs" class="active-lang">Kde nás najdete</span>
+      <span data-lang="en">Where to Find Us</span>
+      <span data-lang="de">Wo Sie uns finden</span>
+      <span data-lang="ru">Где нас найти</span>
+    </h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="map-container reveal">
+    <iframe
+      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2559.364346458814!2d14.445372500000001!3d50.0754562!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x470b95e772730297%3A0xdc8b960545d26705!2sJust%20Croissant%20-%20Brunch%20-%20Caf%C3%A9%20-%20Prosecco%20-%20Kav%C3%A1rna!5e0!3m2!1sen!2scz!4v1"
+      allowfullscreen=""
+      loading="lazy"
+      referrerpolicy="no-referrer-when-downgrade"
+      title="Just Croissant location">
+    </iframe>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#hero" class="nav-logo">JUST CROISSANT</a>
+        <p>
+          <span data-lang="cs" class="active-lang">Vaše oáza pohody v Praze. Káva, brunch, prosecco a úsměvy.</span>
+          <span data-lang="en">Your oasis of comfort in Prague. Coffee, brunch, prosecco and smiles.</span>
+          <span data-lang="de">Ihre Oase des Wohlbefindens in Prag. Kaffee, Brunch, Prosecco und Lächeln.</span>
+          <span data-lang="ru">Ваш оазис уюта в Праге. Кофе, бранч, просекко и улыбки.</span>
+        </p>
+      </div>
+      <div class="footer-col">
+        <h4>
+          <span data-lang="cs" class="active-lang">Navigace</span>
+          <span data-lang="en">Navigation</span>
+          <span data-lang="de">Navigation</span>
+          <span data-lang="ru">Навигация</span>
+        </h4>
+        <ul>
+          <li><a href="#features">
+            <span data-lang="cs" class="active-lang">Proč my</span>
+            <span data-lang="en">Why Us</span>
+            <span data-lang="de">Warum wir</span>
+            <span data-lang="ru">Почему мы</span>
+          </a></li>
+          <li><a href="#services">
+            <span data-lang="cs" class="active-lang">Služby</span>
+            <span data-lang="en">Services</span>
+            <span data-lang="de">Leistungen</span>
+            <span data-lang="ru">Услуги</span>
+          </a></li>
+          <li><a href="#menu">
+            <span data-lang="cs" class="active-lang">Menu</span>
+            <span data-lang="en">Menu</span>
+            <span data-lang="de">Menü</span>
+            <span data-lang="ru">Меню</span>
+          </a></li>
+          <li><a href="#location">
+            <span data-lang="cs" class="active-lang">Kontakt</span>
+            <span data-lang="en">Contact</span>
+            <span data-lang="de">Kontakt</span>
+            <span data-lang="ru">Контакт</span>
+          </a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>
+          <span data-lang="cs" class="active-lang">Kontakt & Info</span>
+          <span data-lang="en">Contact & Info</span>
+          <span data-lang="de">Kontakt & Info</span>
+          <span data-lang="ru">Контакты & Инфо</span>
+        </h4>
+        <ul>
+          <li>Praha, Czech Republic</li>
+          <li>Pondělí–Pátek: 8:00–20:00</li>
+          <li>Sobota–Neděle: 9:00–19:00</li>
+          <li>+420 123 456 789</li>
+          <li><a href="mailto:info@justcroissant.cz">info@justcroissant.cz</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-bottom-text">
+        <p>© 2024 Just Croissant.
+          <span data-lang="cs" class="active-lang">Všechna práva vyhrazena.</span>
+          <span data-lang="en">All rights reserved.</span>
+          <span data-lang="de">Alle Rechte vorbehalten.</span>
+          <span data-lang="ru">Все права защищены.</span>
+           | Vytvořeno s láskou a máslem.
+        </p>
+      </div>
+      <div class="social-icons">
+        <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a href="#" aria-label="Tripadvisor"><i class="fab fa-tripadvisor"></i></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<!-- ═══════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════ -->
+<script>
+/* ─── LOADER ─── */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const loader = document.getElementById('loader');
+    loader.style.opacity = '0';
+    loader.addEventListener('transitionend', () => {
+      loader.style.display = 'none';
+      document.body.style.overflow = '';
+      document.body.classList.add('loaded'); // Show body content
+    });
+  }, 2800); // Total loader animation time
+});
+
+document.body.style.overflow = 'hidden'; // Prevent scrolling during load
+
+/* ─── BG CANVAS PARTICLES ─── */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let W, H;
+let animationFrameId;
+
+function resizeCanvas() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function initParticles() {
+  particles = [];
+  const particleCount = Math.floor(W * H / 10000); // Density based on screen size
+  for (let i = 0; i < particleCount; i++) {
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 2 + 0.5,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
+      a: Math.random() * 0.5 + 0.15 // Alpha transparency
+    });
+  }
+}
+initParticles();
+
+function animateParticles() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => {
+    // Update position
+    p.x += p.vx;
+    p.y += p.vy;
+
+    // Wrap around edges
+    if (p.x < 0) p.x = W;
+    if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H;
+    if (p.y > H) p.y = 0;
+
+    // Draw particle
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(200,169,110,${p.a})`;
+    ctx.fill();
+  });
+
+  // Draw lines between nearby particles
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+
+      // Adjust line distance based on screen size
+      const maxDist = Math.min(W, H) * 0.15;
+      if (dist < maxDist) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        // Fade line based on distance
+        const alpha = 0.08 * (1 - dist / maxDist);
+        ctx.strokeStyle = `rgba(200,169,110,${alpha})`;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+  }
+  animationFrameId = requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// Reinitialize particles on resize
+window.addEventListener('resize', () => {
+  cancelAnimationFrame(animationFrameId);
+  resizeCanvas();
+  initParticles();
+  animateParticles();
+});
+
+
+/* ─── CURSOR GLOW EFFECT ─── */
+const cursorGlow = document.getElementById('cursorGlow');
+let cursorGlowVisibleTimer;
+
+document.addEventListener('mousemove', e => {
+  cursorGlow.style.left = e.clientX + 'px';
+  cursorGlow.style.top = e.clientY + 'px';
+  cursorGlowVisibleTimer = setTimeout(() => {
+      cursorGlow.classList.add('visible');
+  }, 50); // Delay visibility slightly
+});
+
+document.addEventListener('mouseleave', () => {
+    cursorGlow.classList.remove('visible');
+});
+document.addEventListener('mouseenter', () => {
+    cursorGlow.classList.add('visible');
+});
+
+
+/* ─── NAVBAR STICKY & SCROLL EFFECT ─── */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 50);
+});
+
+/* ─── MOBILE MENU TOGGLE ─── */
+function toggleMobile() {
+  const mobileMenu = document.getElementById('mobileMenu');
+  const burgerIcon = document.getElementById('burger');
+  mobileMenu.classList.toggle('open');
+  burgerIcon.classList.toggle('open');
+  // Prevent body scrolling when mobile menu is open
+  document.body.style.overflow = mobileMenu.classList.contains('open') ? 'hidden' : '';
+}
+
+function closeMobile() {
+  document.getElementById('mobileMenu').classList.remove('open');
+  document.getElementById('burger').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ─── LANGUAGE SWITCHER LOGIC ─── */
+let currentLang = 'cs'; // Default language
+
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll('[data-lang]').forEach(el => {
+    el.classList.toggle('active-lang', el.dataset.lang === lang);
+  });
+  document.querySelectorAll('.lang-btn').forEach((btn, i) => {
+    const langs = ['cs', 'en', 'de', 'ru'];
+    btn.classList.toggle('active', langs[i] === lang);
+  });
+  document.documentElement.lang = lang; // Set HTML lang attribute
+}
+
+// Initialize language based on default or browser setting if needed
+// For simplicity, we'll start with 'cs' hardcoded.
+
+/* ─── SCROLL REVEAL ANIMATION ─── */
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      // Optional: Unobserve after revealing to improve performance
+      // revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 }); // Trigger when 10% of the element is visible
+
+document.querySelectorAll('.reveal').forEach(el => {
+  revealObserver.observe(el);
+});
+
+/* ─── FEATURE CARDS REVEAL WITH DELAY ─── */
+const cardObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry, index) => {
+    if (entry.isIntersecting) {
+      // Apply a staggered delay to each card for a cascading effect
+      setTimeout(() => {
+        entry.target.classList.add('visible');
+      }, index * 150); // 150ms delay between cards
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.feature-card').forEach(card => {
+  cardObserver.observe(card);
+});
+
+/* ─── SERVICE CARDS REVEAL WITH DELAY ─── */
+const serviceObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry, index) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => {
+        entry.target.classList.add('visible');
+      }, index * 180); // Slightly longer delay for services
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.service-card').forEach(card => {
+  serviceObserver.observe(card);
+});
+
+/* ─── MENU FILTER LOGIC ─── */
+function filterMenu(category) {
+  const menuGrid = document.getElementById('menuGrid');
+  menuGrid.style.opacity = '0'; // Fade out before changing items
+
+  setTimeout(() => {
+    document.querySelectorAll('.menu-item').forEach(item => {
+      const itemCategory = item.dataset.cat;
+      const showItem = category === 'all' || itemCategory === category;
+      item.style.display = showItem ? 'block' : 'none';
+    });
+    menuGrid.style.opacity = '1'; // Fade in after changing items
+  }, 250); // Match fade duration
+
+  // Update active button
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  event.target.classList.add('active');
+}
+
+/* ─── SIMPLE HOVER ANIMATION FOR CARDS (CSS based, but JS can enhance if needed) ─── */
+// The CSS uses :hover for transformations and shadow effects.
+// For more complex animations (like 3D tilt), JS could be added here.
+// Example for tilt effect (could be added if desired):
+/*
+document.querySelectorAll('.feature-card, .menu-item').forEach(card => {
+  card.addEventListener('mousemove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5; // normalized position
+    const y = (e.clientY - rect.top) / rect.height - 0.5; // normalized position
+    // Apply rotation based on mouse position
+    card.style.transform = `translateY(-10px) rotateX(${y * 10}deg) rotateY(${x * 10}deg)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    // Reset transform on mouse leave
+    card.style.transform = '';
+  });
+});
+*/
+
+// Initialize language on page load
+window.addEventListener('DOMContentLoaded', () => {
+    // Try to detect browser language, fall back to Czech
+    const browserLang = navigator.language.slice(0, 2).toLowerCase();
+    let initialLang = 'cs'; // Default to Czech
+    if (browserLang === 'en') initialLang = 'en';
+    else if (browserLang === 'de') initialLang = 'de';
+    else if (browserLang === 'ru') initialLang = 'ru';
+    setLang(initialLang);
+});
+
+</script>
+</body>
+</html>
